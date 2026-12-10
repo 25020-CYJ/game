@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexTrial AI - AI 모의 재판 시뮬레이터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'sans-serif'],
+                        serif: ['Noto Serif KR', 'serif'],
+                    },
+                    colors: {
+                        court: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            gold: '#d97706',
+                            goldLight: '#fef3c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Court Transcript & Evidence Deck */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between antialiased">
+
+    <!-- Header Navigation -->
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="resetToHome()">
+                <div class="w-10 h-10 rounded-lg bg-amber-600 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg shadow-amber-600/20">
+                    <i class="fa-solid font-serif fa-gavel"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif font-bold text-lg text-amber-400 tracking-wide">LexTrial AI</h1>
+                    <p class="text-[11px] text-slate-400">AI 모의 재판 시뮬레이터</p>
+                </div>
+            </div>
+            <div id="trialHeaderBadge" class="hidden flex items-center space-x-2">
+                <span id="difficultyBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700">
+                    초보자
+                </span>
+                <span id="caseTypeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-900/60 text-rose-300 border border-rose-700">
+                    형사 재판
+                </span>
+                <span id="roleBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-900/60 text-amber-300 border border-amber-700">
+                    변호인
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
+
+        <!-- SCREEN 1: SETUP & KEYWORD INPUT -->
+        <section id="screenSetup" class="max-w-3xl mx-auto w-full space-y-6 py-6">
+            <div class="text-center space-y-2">
+                <span class="inline-block px-3 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-full text-xs font-semibold">
+                    1인 맞춤형 모의 재판 시뮬레이터
+                </span>
+                <h2 class="font-serif text-3xl md:text-4xl font-bold text-slate-100">재판 시나리오 및 역할 설정</h2>
+                <p class="text-slate-400 text-sm md:text-base">
+                    키워드를 입력하면 Gemini AI가 법적 쟁점이 담긴 사건과 증거를 자동 생성합니다.
+                </p>
+            </div>
+
+            <!-- Card Form -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6 shadow-2xl">
+                
+                <!-- Keyword Input Section -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        <i class="fa-solid fa-key text-amber-400 mr-2"></i>사건 키워드 입력
+                    </label>
+                    <input type="text" id="inputKeywords" 
+                        placeholder="예: 중고거래 사기, 딥페이크 명예훼손, 의료사고 과실, 층간소음 폭행"
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-amber-500 transition text-sm">
+                    
+                    <!-- Keyword Recommendation Chips -->
+                    <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                        <span class="text-slate-400 self-center">추천 키워드:</span>
+                        <button onclick="setKeyword('중고거래 사기, 암호화폐, 대포통장')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md transition">#중고거래 사기</button>
+                        <button onclick="setKeyword('SNS 명예훼손, 인플루언서, 허위사실')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md transition">#SNS 명예훼손</button>
+                        <button onclick="setKeyword('자율주행 사고, 제조물책임, 과실치사')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md transition">#자율주행 사고</button>
+                        <button onclick="setKeyword('임대차 보증금, 계약해지, 원상복구')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md transition">#임대차 보증금</button>
+                    </div>
+                </div>
+
+                <!-- Case Type Preference -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        <i class="fa-solid fa-scale-balanced text-amber-400 mr-2"></i>재판 종류 선택
+                    </label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="caseTypePref" value="criminal" checked class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-950/30 rounded-xl p-4 text-center transition hover:border-slate-500">
+                                <i class="fa-solid fa-handcuffs text-2xl mb-2 text-rose-400"></i>
+                                <div class="font-bold text-sm text-slate-200">형사 재판</div>
+                                <p class="text-xs text-slate-400 mt-1">범죄 혐의 입증 및 유무형벌 판단</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="caseTypePref" value="civil" class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-sky-500 peer-checked:bg-sky-950/30 rounded-xl p-4 text-center transition hover:border-slate-500">
+                                <i class="fa-solid fa-file-contract text-2xl mb-2 text-sky-400"></i>
+                                <div class="font-bold text-sm text-slate-200">민사 재판</div>
+                                <p class="text-xs text-slate-400 mt-1">개인/법인 간 손해배상 및 권리 분쟁</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Role Selection -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        <i class="fa-solid fa-user-shield text-amber-400 mr-2"></i>플레이어 역할 선택
+                    </label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="playerRole" value="prosecutor" checked class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-amber-500 peer-checked:bg-amber-950/30 rounded-xl p-3 text-center transition hover:border-slate-500">
+                                <i class="fa-solid fa-gavel text-xl text-amber-400 mb-1"></i>
+                                <div class="font-bold text-xs text-slate-200" id="roleLabelProsecutor">검사 (형사)</div>
+                                <p class="text-[10px] text-slate-400 mt-0.5">공소제기 / 입증책임</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="playerRole" value="defense" class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-950/30 rounded-xl p-3 text-center transition hover:border-slate-500">
+                                <i class="fa-solid fa-shield-halved text-xl text-emerald-400 mb-1"></i>
+                                <div class="font-bold text-xs text-slate-200" id="roleLabelDefense">변호인 (피고)</div>
+                                <p class="text-[10px] text-slate-400 mt-0.5">무죄/소각하/반박 주장</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="playerRole" value="judge" class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-purple-500 peer-checked:bg-purple-950/30 rounded-xl p-3 text-center transition hover:border-slate-500">
+                                <i class="fa-solid fa-scale-unbalanced text-xl text-purple-400 mb-1"></i>
+                                <div class="font-bold text-xs text-slate-200">재판장 (판사)</div>
+                                <p class="text-[10px] text-slate-400 mt-0.5">증거 채택 / 판결 하달</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Difficulty Selection -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-200 mb-2">
+                        <i class="fa-solid fa-gauge-high text-amber-400 mr-2"></i>난이도 선택
+                    </label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="difficultyLevel" value="beginner" checked class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-emerald-500 peer-checked:bg-emerald-950/30 rounded-xl p-3.5 text-center transition hover:border-slate-500">
+                                <div class="flex items-center justify-center space-x-1.5 text-emerald-400 mb-1">
+                                    <i class="fa-solid fa-seedling text-base"></i>
+                                    <span class="font-bold text-xs">초보자 모드</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400">친절한 실시간 코칭 & 가이드, 완만한 승소 판결 심증 변화</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="difficultyLevel" value="expert" class="peer hidden">
+                            <div class="border border-slate-700 peer-checked:border-rose-500 peer-checked:bg-rose-950/30 rounded-xl p-3.5 text-center transition hover:border-slate-500">
+                                <div class="flex items-center justify-center space-x-1.5 text-rose-400 mb-1">
+                                    <i class="fa-solid fa-fire-flame-curved text-base"></i>
+                                    <span class="font-bold text-xs">고인물 모드 (PRO)</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400">엄격한 전문증거·절차법 적용, 논리 허점 시 대형 감점 (-25%)</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <button id="btnStartTrial" onclick="startTrialGeneration()" 
+                    class="w-full bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-4 rounded-xl text-base transition shadow-lg shadow-amber-600/20 flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-play"></i>
+                    <span>AI 법정 생성 및 재판 시작하기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: LOADING SCREEN -->
+        <section id="screenLoading" class="hidden text-center max-w-lg mx-auto space-y-6 py-20">
+            <div class="relative w-24 h-24 mx-auto">
+                <div class="absolute inset-0 rounded-full border-4 border-amber-500/20 border-t-amber-500 animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-3xl text-amber-400">
+                    <i class="fa-solid fa-gavel"></i>
+                </div>
+            </div>
+            <div>
+                <h3 class="font-serif text-2xl font-bold text-slate-100">AI 법정 개정 중...</h3>
+                <p id="loadingStatusText" class="text-slate-400 text-sm mt-2">입력된 키워드를 분석하여 사건 고소장/공소장 및 증거 목록을 구성하는 중입니다.</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-400 text-left font-mono">
+                <div class="text-amber-400 font-bold mb-1"><i class="fa-solid fa-lightbulb mr-1"></i> 법률 실무 TIP</div>
+                <p id="legalTipText">형사재판에서는 '합리적 의심이 없을 정도의 입증'이 필요하며, 입증 책임은 검사에게 있습니다. 증거능력과 신빙성을 구분하는 것이 핵심입니다.</p>
+            </div>
+        </section>
+
+        <!-- SCREEN 3: COURTROOM SIMULATOR -->
+        <section id="screenCourtroom" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 h-full my-2">
+            
+            <!-- LEFT PANEL: Case Overview & Evidence Docket (4 Cols) -->
+            <div class="lg:col-span-4 flex flex-col space-y-4">
+                
+                <!-- Case Summary Card -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span id="courtCaseTypeTag" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">형사 사건</span>
+                            <h3 id="courtCaseTitle" class="font-serif font-bold text-lg text-amber-400 mt-1">사건명 불러오는 중...</h3>
+                        </div>
+                    </div>
+                    <p id="courtCaseSummary" class="text-xs text-slate-300 leading-relaxed bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 max-h-36 overflow-y-auto whitespace-pre-line">
+                        사건 요약이 들어갑니다.
+                    </p>
+                    
+                    <!-- Probability / Favorability Meter -->
+                    <div class="pt-2 border-t border-slate-800">
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-semibold text-slate-300" id="probabilityLabel">현재 승소 확률 / 판결 유리도</span>
+                            <span id="winRateValue" class="font-bold text-amber-400 text-sm">50%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 rounded-full h-3 border border-slate-800 overflow-hidden">
+                            <div id="winRateBar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evidence Deck (증거 목록) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-md flex-1 flex flex-col min-h-[320px]">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-bold text-sm text-slate-200 flex items-center">
+                            <i class="fa-solid fa-folder-open text-amber-400 mr-2"></i>제출 및 소장 증거 목록
+                        </h4>
+                        <span class="text-[10px] text-slate-400">클릭하여 변론 시 제출</span>
+                    </div>
+
+                    <!-- Scrollable Evidence List Container -->
+                    <div id="evidenceListContainer" class="flex-1 overflow-y-auto space-y-3 pr-1.5 max-h-[420px]">
+                        <!-- Dynamic Evidence Cards -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT PANEL: Court Transcript & Interactive Input (8 Cols) -->
+            <div class="lg:col-span-8 flex flex-col bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl h-[680px]">
+                
+                <!-- Court Top Bar -->
+                <div class="bg-slate-950 px-4 py-3 border-b border-slate-800 flex justify-between items-center">
+                    <div class="flex items-center space-x-2 text-xs text-slate-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>대한민국 AI 법정 - 제1모의법정</span>
+                    </div>
+                    <button onclick="endTrialConfirm()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded transition">
+                        <i class="fa-solid fa-flag-checkered mr-1"></i>재판 종결 요청
+                    </button>
+                </div>
+
+                <!-- Transcript Chat History Area -->
+                <div id="transcriptContainer" class="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-950/40">
+                    <!-- Dynamic Transcript Messages -->
+                </div>
+
+                <!-- Legal Advisor Realtime Coach Note (Hidden by default, updates after turns) -->
+                <div id="coachFeedbackBox" class="hidden bg-amber-950/40 border-t border-b border-amber-500/30 px-4 py-2.5 text-xs text-amber-200 flex items-start space-x-2">
+                    <i class="fa-solid fa-user-graduate text-amber-400 text-sm mt-0.5"></i>
+                    <div>
+                        <span class="font-bold text-amber-300">법률 코치 평가: </span>
+                        <span id="coachFeedbackText">제출된 증거가 상대방 주장의 결정적 맹점을 지적하여 재판부의 신뢰를 얻었습니다.</span>
+                    </div>
+                </div>
+
+                <!-- Player Action Input Bar -->
+                <div class="p-3 bg-slate-900 border-t border-slate-800 space-y-2">
+                    
+                    <!-- Selected Evidence Attachment Chip -->
+                    <div id="attachedEvidenceChip" class="hidden flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5 text-xs text-amber-300">
+                        <span class="truncate max-w-[85%]"><i class="fa-solid fa-paperclip mr-1.5"></i>선택된 증거: <strong id="attachedEvidenceTitle">증거명</strong></span>
+                        <button onclick="detachEvidence()" class="text-amber-400 hover:text-amber-200 ml-2">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Input Controls -->
+                    <div class="flex space-x-2">
+                        <textarea id="playerTurnInput" rows="2" 
+                            placeholder="법정에서 펼칠 최후 변론, 질의, 또는 증거 제출 취지를 입력하세요..."
+                            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs md:text-sm text-slate-100 focus:outline-none focus:border-amber-500 resize-none"></textarea>
+                        <button id="btnSubmitTurn" onclick="submitPlayerTurn()" 
+                            class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold px-5 rounded-xl transition flex flex-col items-center justify-center text-xs">
+                            <i class="fa-solid fa-paper-plane text-base mb-1"></i>
+                            <span>발언</span>
+                        </button>
+                    </div>
+
+                    <!-- Action Shortcut Buttons -->
+                    <div id="quickActionsBar" class="flex items-center space-x-2 text-xs pt-1 overflow-x-auto">
+                        <span class="text-slate-500 flex-shrink-0">빠른 액션:</span>
+                        <button onclick="insertQuickAction('이의 있습니다! 상대방 질문은 유도신문에 해당합니다.')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded whitespace-nowrap">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i>이의신청
+                        </button>
+                        <button onclick="insertQuickAction('제출된 증거의 신빙성을 탄핵하고자 합니다.')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded whitespace-nowrap">
+                            <i class="fa-solid fa-magnifying-glass mr-1"></i>증거 탄핵
+                        </button>
+                        <button onclick="insertQuickAction('피고인/상대방에게 반대신문을 진행하겠습니다.')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded whitespace-nowrap">
+                            <i class="fa-solid fa-comments mr-1"></i>반대신문
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- SCREEN 4: VERDICT & SUMMARY -->
+        <section id="screenVerdict" class="hidden max-w-3xl mx-auto w-full py-8 space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6 shadow-2xl text-center">
+                
+                <div class="w-16 h-16 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center mx-auto text-3xl border border-amber-500/40">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+
+                <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest">최종 판결 하달</span>
+                    <h2 id="verdictResultTitle" class="font-serif text-3xl font-bold text-amber-400 mt-1">승소 / 무죄 판결</h2>
+                </div>
+
+                <!-- Verdict Box -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 text-left space-y-3">
+                    <h4 class="font-serif font-bold text-slate-200 border-b border-slate-800 pb-2 flex items-center">
+                        <i class="fa-solid fa-scroll text-amber-400 mr-2"></i>판결주문 및 이유
+                    </h4>
+                    <p id="verdictText" class="text-xs md:text-sm text-slate-300 leading-relaxed font-serif whitespace-pre-line">
+                        판결문 상세 내용이 들어갑니다.
+                    </p>
+                </div>
+
+                <!-- Performance Evaluation Score -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400">최종 승소/유리도</div>
+                        <div id="finalWinRateText" class="text-2xl font-bold text-amber-400 mt-1">85%</div>
+                    </div>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400">법률 논리 평점</div>
+                        <div id="finalScoreGrade" class="text-2xl font-bold text-emerald-400 mt-1">A (우수)</div>
+                    </div>
+                </div>
+
+                <!-- Key Takeaways & Legal Feedback -->
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-left space-y-2 text-xs">
+                    <div class="font-bold text-amber-400 mb-1"><i class="fa-solid fa-graduation-cap mr-1"></i>총평 및 법률 피드백</div>
+                    <p id="finalFeedbackText" class="text-slate-300 leading-relaxed">
+                        증거를 법리적으로 적절히 활용하여 입증책임을 완수하였습니다. 특히 상대방 신문의 허점을 신속히 지적한 점이 높은 평가를 받았습니다.
+                    </p>
+                </div>
+
+                <div class="flex space-x-3 pt-2">
+                    <button onclick="resetToHome()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-xl text-sm transition">
+                        <i class="fa-solid fa-house mr-1.5"></i>새로운 모의 재판 시작
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-3 text-center text-xs text-slate-500">
+        LexTrial AI Simulator &copy; 2026 | Powered by Gemini API | 교육 및 연습 목적으로 제공됩니다.
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 border border-slate-700 text-slate-200 px-4 py-2.5 rounded-xl shadow-xl text-xs hidden transition-opacity duration-300 z-50 flex items-center space-x-2">
+        <i class="fa-solid fa-circle-info text-amber-400"></i>
+        <span id="toastMsg">알림 메시지</span>
+    </div>
+
+    <!-- Custom Confirm Modal for Ending Trial -->
+    <div id="confirmEndModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center space-x-3 text-amber-400">
+                <i class="fa-solid fa-gavel text-xl"></i>
+                <h3 class="font-serif font-bold text-lg text-slate-100">변론 종결 및 판결 요청</h3>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                현재까지의 변론과 제출된 증거를 바탕으로 재판부의 최종 판결을 요청하시겠습니까?
+            </p>
+            <div class="flex space-x-2 pt-2">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-xs transition">
+                    계속 변론하기
+                </button>
+                <button onclick="confirmAndFinishTrial()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition">
+                    최종 판결 받기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* Global Application State */
+        const state = {
+            keywords: '',
+            caseTypePref: 'criminal', // 'criminal' or 'civil'
+            playerRole: 'prosecutor', // 'prosecutor', 'defense', 'judge'
+            difficulty: 'beginner',   // 'beginner' or 'expert'
+            caseData: null,
+            winRate: 50,
+            attachedEvidence: null,
+            transcriptHistory: [],
+            isFinished: false
+        };
+
+        // Standard inline API Key (handled by Gemini runtime)
+        const GEMINI_API_KEY = "";
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+
+        // Initialize dynamic UI listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Radio button listener for Role label updates
+            document.querySelectorAll('input[name="caseTypePref"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    const isCriminal = e.target.value === 'criminal';
+                    document.getElementById('roleLabelProsecutor').innerText = isCriminal ? '검사 (형사)' : '원고대리인 (민사)';
+                    document.getElementById('roleLabelDefense').innerText = isCriminal ? '변호인 (피고인)' : '피고대리인 (민사)';
+                });
+            });
+        });
+
+        function setKeyword(kw) {
+            document.getElementById('inputKeywords').value = kw;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function switchScreen(screenId) {
+            ['screenSetup', 'screenLoading', 'screenCourtroom', 'screenVerdict'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function resetToHome() {
+            state.caseData = null;
+            state.winRate = 50;
+            state.attachedEvidence = null;
+            state.transcriptHistory = [];
+            state.isFinished = false;
+            document.getElementById('trialHeaderBadge').classList.add('hidden');
+            switchScreen('screenSetup');
+        }
+
+        /**
+         * Step 1: Generate Case Scenario and Evidence Deck using Gemini API JSON Schema
+         */
+        async function startTrialGeneration() {
+            const keywords = document.getElementById('inputKeywords').value.trim();
+            if (!keywords) {
+                showToast('키워드를 최소 한 개 이상 입력해주세요.');
+                return;
+            }
+
+            state.keywords = keywords;
+            state.caseTypePref = document.querySelector('input[name="caseTypePref"]:checked').value;
+            state.playerRole = document.querySelector('input[name="playerRole"]:checked').value;
+            state.difficulty = document.querySelector('input[name="difficultyLevel"]:checked').value;
+
+            switchScreen('screenLoading');
+
+            const roleNameMap = {
+                'prosecutor': state.caseTypePref === 'criminal' ? '검사' : '원고대리인 변호사',
+                'defense': state.caseTypePref === 'criminal' ? '피고인 변호인' : '피고대리인 변호사',
+                'judge': '재판장 (판사)'
+            };
+
+            const difficultyGuide = state.difficulty === 'expert' 
+                ? '난이도: [고인물 모드 - EXPERT]. 소송법적 쟁점(전문증거 배칙, 위법수집증거, 요증사실 입증책임 등)이 심도 깊게 복합되어 실무진도 까다로워할 사건을 구성하세요.'
+                : '난이도: [초보자 모드 - BEGINNER]. 직관적이고 핵심 법적 쟁점이 명확히 드러나는 친절한 교육용 사건을 구성하세요.';
+
+            const systemPrompt = `당신은 법학전문대학원 및 신입 변호사를 위한 교육용 모의재판 시뮬레이터 엔진입니다.
+유저가 제시한 키워드를 바탕으로 법적으로 정교하고 흥미로운 모의재판 사건을 생성하세요.
+
+${difficultyGuide}
+
+조건:
+1. 재판 종류: ${state.caseTypePref === 'criminal' ? '형사 재판' : '민사 재판'}
+2. 플레이어 역할: ${roleNameMap[state.playerRole]}
+3. 사건 내용에는 입증이 다투어지는 명확한 법적 쟁점과 양측의 주장이 포함되어야 함.
+4. 최소 4개의 고유한 증거 항목(서증, 물증, 증인 진술 등)을 생성하세요. 각 증거는 상세하고 명확한 설명(description)을 포함해야 하며, 유불리가 명확하거나 해석의 여지가 있어야 합니다.`;
+
+            const userPrompt = `키워드: [${state.keywords}]
+위 키워드를 반영하여 모의재판 사건 개요, 청구/공소 요지, 증거 목록(4개)을 JSON 형식으로 작성해주세요.`;
+
+            const jsonSchema = {
+                type: "OBJECT",
+                properties: {
+                    caseTitle: { type: "STRING", description: "사건명 (예: 2026고단1234 사기 및 명예훼손)" },
+                    caseType: { type: "STRING", description: "'형사 재판' 또는 '민사 재판'" },
+                    summary: { type: "STRING", description: "사건의 상세 백그라운드 및 사실관계" },
+                    prosecutorClaim: { type: "STRING", description: "검사(원고) 측의 주요 공소/청구 취지" },
+                    defenseClaim: { type: "STRING", description: "피고(변호인) 측의 주요 반박 내용" },
+                    evidences: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                id: { type: "STRING" },
+                                title: { type: "STRING", description: "증거명 (예: 증 제1호증 카카오톡 대화 내역)" },
+                                description: { type: "STRING", description: "증거의 구체적 상세 내용 및 입증 취지 (짤리지 않고 자세히)" },
+                                favors: { type: "STRING", description: "'prosecution' (검사/원고 유리), 'defense' (피고 유리), 또는 'neutral' (중립)" },
+                                impactScore: { type: "NUMBER", description: "유효 제기 시 승소 확률 영향 점수 (5~15)" }
+                            },
+                            required: ["id", "title", "description", "favors", "impactScore"]
+                        }
+                    },
+                    openingStatement: { type: "STRING", description: "재판의 시작을 알리는 재판장의 첫 서두 멘트" }
+                },
+                required: ["caseTitle", "caseType", "summary", "prosecutorClaim", "defenseClaim", "evidences", "openingStatement"]
+            };
+
+            try {
+                const response = await fetch(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userPrompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: jsonSchema
+                        }
+                    })
+                });
+
+                if (!response.ok) throw new Error('API Response Error');
+
+                const data = await response.json();
+                const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                state.caseData = JSON.parse(resultText);
+
+                setupCourtroomUI();
+                switchScreen('screenCourtroom');
+
+            } catch (error) {
+                console.error("Case Gen Error:", error);
+                showToast('사건 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+                switchScreen('screenSetup');
+            }
+        }
+
+        /**
+         * Step 2: Render Courtroom UI elements based on generated Case Data
+         */
+        function setupCourtroomUI() {
+            const caseData = state.caseData;
+            
+            // Header Badges
+            document.getElementById('trialHeaderBadge').classList.remove('hidden');
+            
+            // Difficulty Badge
+            const diffBadge = document.getElementById('difficultyBadge');
+            if (state.difficulty === 'expert') {
+                diffBadge.innerText = '🔥 고인물 (PRO)';
+                diffBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-950/80 text-rose-300 border border-rose-700 animate-pulse";
+            } else {
+                diffBadge.innerText = '🔰 초보자';
+                diffBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700";
+            }
+
+            const caseBadge = document.getElementById('caseTypeBadge');
+            caseBadge.innerText = caseData.caseType;
+            if (caseData.caseType.includes('형사')) {
+                caseBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-900/60 text-rose-300 border border-rose-700";
+            } else {
+                caseBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-sky-900/60 text-sky-300 border border-sky-700";
+            }
+
+            const roleBadge = document.getElementById('roleBadge');
+            const roleTextMap = {
+                'prosecutor': caseData.caseType.includes('형사') ? '검사' : '원고대리인',
+                'defense': caseData.caseType.includes('형사') ? '변호인' : '피고대리인',
+                'judge': '재판장'
+            };
+            roleBadge.innerText = roleTextMap[state.playerRole];
+
+            // Case Left Card
+            document.getElementById('courtCaseTypeTag').innerText = caseData.caseType;
+            document.getElementById('courtCaseTitle').innerText = caseData.caseTitle;
+            document.getElementById('courtCaseSummary').innerText = caseData.summary;
+
+            // Probability Label adjustment based on Role
+            const probLabel = document.getElementById('probabilityLabel');
+            if (state.playerRole === 'judge') {
+                probLabel.innerText = "심증 형성도 / 유무죄 확신도";
+            } else {
+                probLabel.innerText = "현재 승소 유리도";
+            }
+            updateWinRate(50);
+
+            // Evidence Deck Rendering
+            renderEvidenceDeck(caseData.evidences);
+
+            // Initial Transcript Rendering
+            const transcript = document.getElementById('transcriptContainer');
+            transcript.innerHTML = '';
+            
+            // Add Opening Statement from Presiding Judge
+            appendTranscriptMessage({
+                speaker: "재판장",
+                role: "judge",
+                text: caseData.openingStatement || `지금부터 ${caseData.caseTitle} 사건의 모의재판을 개정하겠습니다. 먼저 당사자 간 주장을 확인하겠습니다.`
+            });
+
+            // Initial prompt guide in transcript
+            const diffTip = state.difficulty === 'expert' 
+                ? '🔥 [고인물 모드] 상대방과 재판부가 매우 날카롭습니다! 전문증거 탄핵, 이의제기, 관련 법조문 명시 등 정확한 법리로만 승소율을 올릴 수 있습니다.'
+                : '🔰 [초보자 모드] 좌측의 증거를 적극 활용하여 변론해보세요. 실시간 법률 코치가 유용한 팁을 드립니다.';
+
+            // Adjust quick action buttons based on difficulty
+            const quickBar = document.getElementById('quickActionsBar');
+            if (state.difficulty === 'expert') {
+                quickBar.innerHTML = `
+                    <span class="text-rose-400 font-semibold flex-shrink-0">PRO 법리 액션:</span>
+                    <button onclick="insertQuickAction('형사소송법 제310조의2에 의거, 상대방이 제출한 진술서는 전문증거로서 증거능력이 없음을 이의신청합니다.')" class="bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/50 text-rose-200 px-2 py-1 rounded whitespace-nowrap">
+                        <i class="fa-solid fa-gavel text-rose-400 mr-1"></i>전문증거 배제신청
+                    </button>
+                    <button onclick="insertQuickAction('해당 증거는 영장주의를 위반한 위법수집증거(독수독과 이론)에 해당하므로 증거능력이 부정되어야 합니다.')" class="bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/50 text-rose-200 px-2 py-1 rounded whitespace-nowrap">
+                        <i class="fa-solid fa-ban text-rose-400 mr-1"></i>위수증 배제 주장
+                    </button>
+                    <button onclick="insertQuickAction('요증사실에 대한 입증책임이 다하지 못했으므로 합리적 의심을 배제할 정도의 증명이 부족합니다.')" class="bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/50 text-rose-200 px-2 py-1 rounded whitespace-nowrap">
+                        <i class="fa-solid fa-scale-balanced text-rose-400 mr-1"></i>입증책임 추궁
+                    </button>
+                `;
+            } else {
+                quickBar.innerHTML = `
+                    <span class="text-slate-500 flex-shrink-0">초보자 도우미:</span>
+                    <button onclick="insertQuickAction('이의 있습니다! 상대방의 질문은 결론을 유도하는 유도신문에 해당합니다.')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded whitespace-nowrap">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i>이의신청
+                    </button>
+                    <button onclick="insertQuickAction('제출된 증거의 신빙성과 객관성을 탄핵하고자 합니다.')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded whitespace-nowrap">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i>증거 탄핵
+                    </button>
+                    <button onclick="insertQuickAction('첨부한 증거를 바탕으로 사건의 핵심 쟁점에 대해 변론하겠습니다.')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded whitespace-nowrap">
+                        <i class="fa-solid fa-comments mr-1"></i>핵심 변론
+                    </button>
+                `;
+            }
+
+            appendTranscriptMessage({
+                speaker: "법정 안내",
+                role: "system",
+                text: `[입증 안내] 당신은 **${roleTextMap[state.playerRole]}** 역할입니다.\n${diffTip}`
+            });
+        }
+
+        function renderEvidenceDeck(evidences) {
+            const container = document.getElementById('evidenceListContainer');
+            container.innerHTML = '';
+
+            evidences.forEach((ev) => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-950 border border-slate-800 hover:border-amber-500/50 p-3.5 rounded-lg text-xs transition flex flex-col space-y-2 shadow-sm";
+                
+                let favorBadge = `<span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded flex-shrink-0">중립 증거</span>`;
+                if (ev.favors === 'prosecution') {
+                    favorBadge = `<span class="text-[10px] bg-rose-950 text-rose-300 border border-rose-800/60 px-2 py-0.5 rounded flex-shrink-0">검사/원고 유리</span>`;
+                } else if (ev.favors === 'defense') {
+                    favorBadge = `<span class="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800/60 px-2 py-0.5 rounded flex-shrink-0">변호인 유리</span>`;
+                }
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <strong class="text-amber-300 font-semibold text-xs leading-snug break-words flex-1">${ev.title}</strong>
+                        ${favorBadge}
+                    </div>
+                    <div class="text-slate-300 text-[11px] leading-relaxed whitespace-pre-line break-words bg-slate-900/60 p-2.5 rounded border border-slate-800/80">
+                        ${ev.description}
+                    </div>
+                    <div class="pt-1 flex justify-end">
+                        <button onclick="attachEvidence('${ev.id}')" class="text-[11px] bg-amber-600/20 hover:bg-amber-600 hover:text-slate-950 text-amber-400 font-bold px-2.5 py-1 rounded transition flex items-center space-x-1">
+                            <i class="fa-solid fa-paperclip"></i>
+                            <span>변론에 첨부</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function attachEvidence(evId) {
+            const ev = state.caseData.evidences.find(e => e.id === evId);
+            if (!ev) return;
+            state.attachedEvidence = ev;
+            
+            document.getElementById('attachedEvidenceTitle').innerText = ev.title;
+            document.getElementById('attachedEvidenceChip').classList.remove('hidden');
+            showToast(`[${ev.title}] 증거가 첨부되었습니다.`);
+        }
+
+        function detachEvidence() {
+            state.attachedEvidence = null;
+            document.getElementById('attachedEvidenceChip').classList.add('hidden');
+        }
+
+        function insertQuickAction(text) {
+            const input = document.getElementById('playerTurnInput');
+            input.value = text;
+            input.focus();
+        }
+
+        function updateWinRate(newRate) {
+            state.winRate = Math.min(100, Math.max(0, newRate));
+            document.getElementById('winRateValue').innerText = `${state.winRate}%`;
+            const bar = document.getElementById('winRateBar');
+            bar.style.width = `${state.winRate}%`;
+            
+            if (state.winRate >= 70) {
+                bar.className = "bg-emerald-500 h-full rounded-full transition-all duration-500";
+            } else if (state.winRate >= 40) {
+                bar.className = "bg-amber-500 h-full rounded-full transition-all duration-500";
+            } else {
+                bar.className = "bg-rose-500 h-full rounded-full transition-all duration-500";
+            }
+        }
+
+        function appendTranscriptMessage({ speaker, role, text }) {
+            const container = document.getElementById('transcriptContainer');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = "space-y-1";
+
+            let headerClass = "text-amber-400 font-bold text-xs";
+            let bgClass = "bg-slate-900 border border-slate-800";
+            let icon = "fa-user";
+
+            if (role === 'judge') {
+                headerClass = "text-purple-400 font-bold text-xs";
+                icon = "fa-gavel";
+                bgClass = "bg-purple-950/20 border border-purple-800/40";
+            } else if (role === 'prosecutor') {
+                headerClass = "text-rose-400 font-bold text-xs";
+                icon = "fa-scale-balanced";
+                bgClass = "bg-rose-950/20 border border-rose-800/40";
+            } else if (role === 'defense') {
+                headerClass = "text-emerald-400 font-bold text-xs";
+                icon = "fa-shield-halved";
+                bgClass = "bg-emerald-950/20 border border-emerald-800/40";
+            } else if (role === 'system') {
+                headerClass = "text-slate-400 font-bold text-xs";
+                icon = "fa-circle-info";
+                bgClass = "bg-slate-950 border border-slate-800/60";
+            }
+
+            msgDiv.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <span class="${headerClass}">
+                        <i class="fa-solid ${icon} mr-1"></i>[${speaker}]
+                    </span>
+                    <span class="text-[10px] text-slate-500">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                </div>
+                <div class="${bgClass} p-3 rounded-xl text-xs md:text-sm text-slate-200 leading-relaxed font-sans whitespace-pre-line break-words">
+                    ${text}
+                </div>
+            `;
+
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+
+            // Keep history for context
+            state.transcriptHistory.push({ speaker, role, text });
+        }
+
+        /**
+         * Step 3: Handle Turn Interaction (Single-player AI Operations)
+         */
+        async function submitPlayerTurn() {
+            const inputArea = document.getElementById('playerTurnInput');
+            const playerText = inputArea.value.trim();
+
+            if (!playerText && !state.attachedEvidence) {
+                showToast('변론 내용이나 증거를 제출해주세요.');
+                return;
+            }
+
+            // Disable UI during processing
+            const btnSubmit = document.getElementById('btnSubmitTurn');
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-50');
+
+            // Formulate full player utterance
+            let fullPlayerUtterance = playerText;
+            if (state.attachedEvidence) {
+                fullPlayerUtterance = `[증거 제출: ${state.attachedEvidence.title}]\n내용: ${state.attachedEvidence.description}\n\n${playerText}`;
+            }
+
+            const roleNameMap = {
+                'prosecutor': state.caseData.caseType.includes('형사') ? '검사' : '원고대리인',
+                'defense': state.caseData.caseType.includes('형사') ? '변호인' : '피고대리인',
+                'judge': '재판장'
+            };
+
+            // Display Player's turn in Transcript
+            appendTranscriptMessage({
+                speaker: `플레이어 (${roleNameMap[state.playerRole]})`,
+                role: state.playerRole,
+                text: fullPlayerUtterance
+            });
+
+            // Reset input fields
+            inputArea.value = '';
+            const usedEvidence = state.attachedEvidence;
+            detachEvidence();
+
+            const difficultyPromptSetting = state.difficulty === 'expert' 
+                ? `[난이도: 🔥 고인물 모드 (EXPERT)]
+- 상대방 검사/변호사 및 재판부는 소송법적 실무(전문증거 배칙 Rule of Hearsay, 위법수집증거, 유도신문, 입증책임)에 근거하여 대단히 엄격하고 매섭게 이의를 제기하세요.
+- 플레이어가 단순 주장만 하거나 법적 요건/조문을 결여하면 승소율을 크게 감점(-15 ~ -25)하세요.
+- 완벽하게 판례나 조문, 증거의 맹점을 칼같이 지적했을 때만 승소율을 소폭 상승(+5 ~ +10)시키세요.`
+                : `[난이도: 🔰 초보자 모드 (BEGINNER)]
+- 상대방 및 재판부는 비교적 온건하고 교육적인 태도를 취합니다.
+- 플레이어의 취지를 긍정적으로 평가하며, 심증 변화 점수(winRateDelta)를 완만하게 조정(-5 ~ +15)하세요.
+- 법률 실무 팁(legalFeedback)을 친절하게 작성하세요.`;
+
+            // Prepare Gemini AI Engine Call
+            const systemPrompt = `당신은 법정 시뮬레이션 AI 엔진입니다.
+현재 사건: ${state.caseData.caseTitle} (${state.caseData.caseType})
+사건 요약: ${state.caseData.summary}
+플레이어 역할: ${roleNameMap[state.playerRole]}
+
+${difficultyPromptSetting}
+
+당신은 플레이어를 제외한 **나머지 재판 구성원 전체(상대방 변호사/검사, 재판장, 증인 등)**를 직접 연기해야 합니다.
+플레이어의 발언과 제출 증거를 법리적으로 평가한 뒤, 다음을 수행하세요:
+
+1. 상대방 측의 반론이나 질의, 그리고 재판장의 제지/진행 발언을 실시간으로 작성하세요.
+2. 플레이어 변론의 품질에 따라 winRateDelta를 평가하세요.
+3. 플레이어를 위한 실시간 'legalFeedback' (1~2문장 분석 및 코칭)을 작성하세요.
+4. 재판이 성숙되어 최종 판결 단계에 이르렀다면 isTrialFinished를 true로 설정하세요.`;
+
+            const userPrompt = `[이전 변론 기록]
+${state.transcriptHistory.slice(-4).map(h => `[${h.speaker}]: ${h.text}`).join('\n')}
+
+[플레이어의 이번 발언 및 증거]
+${fullPlayerUtterance}
+
+위 플레이어 발언에 대응하여 법정 반응, 승소확률 변동값(winRateDelta), 교육적 법률 코칭을 JSON으로 반환해주세요.`;
+
+            const jsonSchema = {
+                type: "OBJECT",
+                properties: {
+                    responses: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                speaker: { type: "STRING", description: "발언자 명 (예: 상대방 변호인, 재판장, 증인 등)" },
+                                role: { type: "STRING", description: "'judge', 'prosecutor', 'defense' 중 하나" },
+                                text: { type: "STRING", description: "발언 내용" }
+                            },
+                            required: ["speaker", "role", "text"]
+                        }
+                    },
+                    winRateDelta: { type: "NUMBER", description: "승소 확률 변동치" },
+                    legalFeedback: { type: "STRING", description: "실시간 교육용 법률 피드백 노트" },
+                    isTrialFinished: { type: "BOOLEAN", description: "재판 종결 여부" }
+                },
+                required: ["responses", "winRateDelta", "legalFeedback", "isTrialFinished"]
+            };
+
+            try {
+                const response = await fetch(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userPrompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: jsonSchema
+                        }
+                    })
+                });
+
+                if (!response.ok) throw new Error('API Response Error');
+
+                const data = await response.json();
+                const turnData = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text);
+
+                // Render AI Responses
+                turnData.responses.forEach(resp => {
+                    appendTranscriptMessage({
+                        speaker: resp.speaker,
+                        role: resp.role,
+                        text: resp.text
+                    });
+                });
+
+                // Update Win Rate
+                updateWinRate(state.winRate + (turnData.winRateDelta || 0));
+
+                // Show Legal Coach Feedback Box
+                if (turnData.legalFeedback) {
+                    const feedbackBox = document.getElementById('coachFeedbackBox');
+                    document.getElementById('coachFeedbackText').innerText = turnData.legalFeedback;
+                    feedbackBox.classList.remove('hidden');
+                }
+
+                // Check if Trial finished naturally
+                if (turnData.isTrialFinished) {
+                    setTimeout(() => {
+                        finishTrial();
+                    }, 2000);
+                }
+
+            } catch (error) {
+                console.error("Turn Process Error:", error);
+                showToast('상대방 반응 생성 중 오류가 발생했습니다.');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-50');
+            }
+        }
+
+        /**
+         * Step 4: End Trial & Display Final Verdict & Grading
+         */
+        function endTrialConfirm() {
+            const modal = document.getElementById('confirmEndModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmEndModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmAndFinishTrial() {
+            closeConfirmModal();
+            finishTrial();
+        }
+
+        async function finishTrial() {
+            switchScreen('screenLoading');
+            document.getElementById('loadingStatusText').innerText = '재판부가 최종 증거와 변론 내역을 검토하여 판결문을 작성 중입니다...';
+
+            const diffText = state.difficulty === 'expert' ? '고인물 모드 (PRO - 엄격한 법리 채점)' : '초보자 모드 (교육 및 격려 중심 채점)';
+            const systemPrompt = `당신은 대한민국 법원 재판부입니다.
+난이도 기준: ${diffText}
+본 모의재판의 모든 진행 내역과 최종 승소 확률(${state.winRate}%)을 바탕으로 정식 법원 판결문 양식으로 최종 판결을 내리세요.
+
+판결문 포함 내용:
+1. 주문 (예: 피고인은 무죄 / 피고는 원고에게 50,000,000원을 지급하라 등)
+2. 이유 (법리 적용, 증거 취사선택의 이유)
+3. 플레이어 변론에 대한 종합 평점 및 법률 교육 총평`;
+
+            const userPrompt = `사건명: ${state.caseData.caseTitle}
+사건 요약: ${state.caseData.summary}
+최종 승소/유리도: ${state.winRate}%
+
+[전체 변론 내역]
+${state.transcriptHistory.map(h => `[${h.speaker}]: ${h.text}`).join('\n')}
+
+위 내역을 바탕으로 최종 판결문, 논리 평점(A+, A, B, C 등), 법률 총평을 JSON 형식으로 작성해주세요.`;
+
+            const jsonSchema = {
+                type: "OBJECT",
+                properties: {
+                    verdictTitle: { type: "STRING", description: "판결 요약 제목 (예: 피고인 무죄 선고 / 원고 승소)" },
+                    verdictText: { type: "STRING", description: "주문 및 이유가 담긴 정식 판결문 전문" },
+                    grade: { type: "STRING", description: "법적 논리성 평점 (예: A+ (매우 우수))" },
+                    finalFeedback: { type: "STRING", description: "학생/신입 변호사를 위한 종합 피드백 및 발전 방향" }
+                },
+                required: ["verdictTitle", "verdictText", "grade", "finalFeedback"]
+            };
+
+            try {
+                const response = await fetch(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userPrompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: jsonSchema
+                        }
+                    })
+                });
+
+                if (!response.ok) throw new Error('API Response Error');
+
+                const data = await response.json();
+                const verdictData = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text);
+
+                // Render Final Verdict Screen
+                document.getElementById('verdictResultTitle').innerText = verdictData.verdictTitle;
+                document.getElementById('verdictText').innerText = verdictData.verdictText;
+                document.getElementById('finalWinRateText').innerText = `${state.winRate}%`;
+                document.getElementById('finalScoreGrade').innerText = verdictData.grade;
+                document.getElementById('finalFeedbackText').innerText = verdictData.finalFeedback;
+
+                switchScreen('screenVerdict');
+
+            } catch (error) {
+                console.error("Verdict Gen Error:", error);
+                showToast('판결문 작성 중 오류가 발생했습니다.');
+                switchScreen('screenCourtroom');
+            }
+        }
+    </script>
+</body>
+</html>
